@@ -25,7 +25,6 @@ def upgrade() -> None:
     inventory_status = sa.Enum(
         "AVAILABLE", "HELD", "SOLD", "BLOCKED", name="inventory_status_enum"
     )
-    inventory_status.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "service_seat_inventory",
         sa.Column("id", sa.String(36), primary_key=True),

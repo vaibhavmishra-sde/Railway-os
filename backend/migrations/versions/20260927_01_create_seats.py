@@ -19,7 +19,6 @@ def upgrade() -> None:
         "SEAT",
         name="berth_type_enum",
     )
-    berth_type.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "seats",
         sa.Column("id", sa.String(length=36), nullable=False),

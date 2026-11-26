@@ -13,7 +13,6 @@ def upgrade() -> None:
     service_status = sa.Enum(
         "SCHEDULED", "RUNNING", "COMPLETED", "CANCELLED", name="service_status_enum"
     )
-    service_status.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "train_services",
         sa.Column("id", sa.String(length=36), nullable=False),

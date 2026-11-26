@@ -26,8 +26,6 @@ def upgrade() -> None:
     payment_status = sa.Enum(
         "CREATED", "SUCCEEDED", "FAILED", name="payment_attempt_status_enum"
     )
-    booking_status.create(op.get_bind(), checkfirst=True)
-    payment_status.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "bookings",
         sa.Column("id", sa.String(36), primary_key=True),

@@ -18,7 +18,6 @@ def upgrade() -> None:
         "GENERAL",
         name="seat_class_enum",
     )
-    seat_class.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "coaches",
         sa.Column("id", sa.String(length=36), nullable=False),
