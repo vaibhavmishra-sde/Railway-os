@@ -42,3 +42,4 @@ def test_booking_pnr_is_database_unique_and_ten_characters():
     assert "uq_booking_pnr" in {
         constraint.name for constraint in Booking.__table__.constraints
     }
+    assert Booking.__table__.c.idempotency_fingerprint.type.length == 64
