@@ -68,6 +68,9 @@ class Booking(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="INR")
     total_amount_minor: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     idempotency_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    idempotency_fingerprint: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
     expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
