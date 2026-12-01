@@ -41,6 +41,15 @@
 - Verification: Documentation review completed; frontend `npm.cmd run build` and `npm.cmd run lint` passed.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 61 — Simulated payment and idempotency policy
+
+- Date: 2026-12-01
+- Status: Complete
+- Done: Implemented simulated payment transitions, terminal-state protection, idempotency-key validation, stable request fingerprints, changed-payload conflict detection, and migration `20261201_01`.
+- Verification: `122` backend tests passed; Ruff check/format passed; frontend build and lint passed. Migration application is pending Docker PostgreSQL availability in this session.
+- Follow-up: Day 62 seeds service-date inventory and adds the sellable-seat availability query.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; Docker was unavailable when applying the new migration.
+
 ## Day 60 — Collision-safe PNR generation
 
 - Date: 2026-11-26
