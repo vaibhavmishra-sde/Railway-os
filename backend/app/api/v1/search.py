@@ -17,6 +17,7 @@ from app.models.service import ServiceStop, TrainService
 from app.models.station import Station
 from app.models.train import SeatClass, Train
 from app.services.fare import calculate_fares
+from app.services.inventory import available_seat_counts
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -95,9 +96,12 @@ def search_journeys(
         )
         duration_minutes = _duration_minutes(departure_time, arrival_time)
         available_classes = sorted(
-            {coach.seat_class for coach in service.train.coaches},
+            set(available_seat_counts(db, service.id)),
             key=lambda item: item.value,
         )
+        seat_counts = available_seat_counts(db, service.id)
+        if seat_class and not seat_counts.get(seat_class, 0):
+            continue
         fares = calculate_fares(service.route.total_distance_km, available_classes)
         matches.append(
             JourneySearchResult(
@@ -123,6 +127,7 @@ def search_journeys(
                 arrival_time=arrival_time,
                 duration_minutes=duration_minutes,
                 available_classes=available_classes,
+                available_seat_counts=seat_counts,
                 fares=fares,
             )
         )

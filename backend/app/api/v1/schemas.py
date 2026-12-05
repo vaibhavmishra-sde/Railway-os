@@ -274,6 +274,10 @@ class JourneySearchResult(BaseModel):
         default_factory=list,
         description="Distinct coach classes available on the train",
     )
+    available_seat_counts: dict[SeatClass, int] = Field(
+        default_factory=dict,
+        description="Sellable physical seats grouped by passenger class",
+    )
     fares: dict[SeatClass, int] = Field(
         default_factory=dict,
         description="Deterministic fare in INR for each available class",
