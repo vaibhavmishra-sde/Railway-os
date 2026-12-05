@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import Base
 from app.models.identity import Role
+from app.models.inventory import ServiceSeatInventory
 from app.models.route import Route, RouteStop
 from app.models.seat import Seat
 from app.models.service import ServiceStop, TrainService
@@ -117,9 +118,12 @@ def test_full_seed_can_be_repeated_without_new_rows():
             "seats": 90,
             "services": 5,
             "stops": 58,
+            "inventory": 90,
         }
         assert second["stations"] == 12
+        assert second["inventory"] == 0
         assert len(session.scalars(select(ServiceStop)).all()) == 58
+        assert len(session.scalars(select(ServiceSeatInventory)).all()) == 90
 
 
 def test_seeded_timetable_has_valid_boundaries():

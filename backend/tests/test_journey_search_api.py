@@ -2,8 +2,13 @@
 
 from datetime import time
 
+from sqlalchemy import select
+
 from app.api.v1.schemas import JourneySearchResult
 from app.api.v1.search import _duration_minutes, _primary_sort_key
+from app.models.inventory import ServiceSeatInventory
+from app.models.seat import BerthType, Seat
+from app.models.train import Coach
 
 
 def test_duration_calculation_crosses_midnight():
@@ -67,11 +72,11 @@ def _create_network(client):
                 "scheduled_arrival": arrival,
             },
         )
-    return stations
+    return stations, service
 
 
-def test_search_returns_ordered_direct_match(authenticated_client):
-    _create_network(authenticated_client)
+def test_search_returns_ordered_direct_match(authenticated_client, db_session):
+    _, service = _create_network(authenticated_client)
     trains = authenticated_client.get("/api/v1/trains?search=12301").json()
     train_id = trains[0]["id"]
     for coach_number, seat_class in (("A1", "FIRST_AC"), ("S1", "SLEEPER")):
@@ -86,6 +91,17 @@ def test_search_returns_ordered_direct_match(authenticated_client):
             ).status_code
             == 201
         )
+    for coach in db_session.scalars(select(Coach).where(Coach.train_id == train_id)):
+        for number in range(1, 3):
+            seat = Seat(
+                coach_id=coach.id, seat_number=str(number), berth_type=BerthType.SEAT
+            )
+            db_session.add(seat)
+            db_session.flush()
+            db_session.add(
+                ServiceSeatInventory(service_id=service["id"], seat_id=seat.id)
+            )
+    db_session.commit()
     response = authenticated_client.get(
         "/api/v1/search/journeys?origin=ndls&destination=bct&service_date=2026-10-19"
     )
@@ -98,6 +114,10 @@ def test_search_returns_ordered_direct_match(authenticated_client):
     assert body["items"][0]["arrival_time"] == "14:00:00"
     assert body["items"][0]["duration_minutes"] == 480
     assert body["items"][0]["available_classes"] == ["FIRST_AC", "SLEEPER"]
+    assert body["items"][0]["available_seat_counts"] == {
+        "FIRST_AC": 2,
+        "SLEEPER": 2,
+    }
     assert body["items"][0]["fares"] == {"FIRST_AC": 378, "SLEEPER": 122}
     assert body["sort"] == "departure"
     assert body["descending"] is False
@@ -173,13 +193,21 @@ def test_search_supports_sort_and_page_boundaries(authenticated_client):
     assert response.json()["sort"] == "duration"
 
 
-def test_search_seat_class_filter_uses_available_coaches(authenticated_client):
-    _create_network(authenticated_client)
+def test_search_seat_class_filter_uses_available_inventory(
+    authenticated_client, db_session
+):
+    _, service = _create_network(authenticated_client)
     train_id = authenticated_client.get("/api/v1/trains?search=12301").json()[0]["id"]
     authenticated_client.post(
         f"/api/v1/trains/{train_id}/coaches",
         json={"coach_number": "S1", "seat_class": "SLEEPER", "total_seats": 20},
     )
+    for coach in db_session.scalars(select(Coach).where(Coach.train_id == train_id)):
+        seat = Seat(coach_id=coach.id, seat_number="1", berth_type=BerthType.SEAT)
+        db_session.add(seat)
+        db_session.flush()
+        db_session.add(ServiceSeatInventory(service_id=service["id"], seat_id=seat.id))
+    db_session.commit()
 
     sleeper = authenticated_client.get(
         "/api/v1/search/journeys?origin=NDLS&destination=BCT&service_date=2026-10-19&seat_class=SLEEPER"
