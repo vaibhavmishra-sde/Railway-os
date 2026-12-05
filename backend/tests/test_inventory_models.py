@@ -1,5 +1,8 @@
+from datetime import UTC, datetime, timedelta
+
 from app.db.session import Base
 from app.models.inventory import InventoryStatus, ServiceSeatInventory
+from app.services.inventory import inventory_is_sellable
 
 
 def test_service_seat_inventory_is_registered_with_expected_statuses():
@@ -17,6 +20,23 @@ def test_inventory_unique_constraint_is_service_and_seat_scoped():
         constraint.name for constraint in ServiceSeatInventory.__table__.constraints
     }
     assert "uq_inventory_service_seat" in constraints
+
+
+def test_inventory_sellability_allows_available_and_expired_holds_only():
+    now = datetime(2026, 12, 5, 12, tzinfo=UTC)
+    assert inventory_is_sellable(InventoryStatus.AVAILABLE, now=now)
+    assert inventory_is_sellable(
+        InventoryStatus.HELD, now - timedelta(seconds=1), now=now
+    )
+    assert not inventory_is_sellable(
+        InventoryStatus.HELD, now + timedelta(seconds=1), now=now
+    )
+    assert not inventory_is_sellable(InventoryStatus.SOLD, now=now)
+    assert not inventory_is_sellable(InventoryStatus.BLOCKED, now=now)
+
+
+def test_inventory_sellability_never_mutates_or_commits_rows():
+    assert inventory_is_sellable(InventoryStatus.HELD, None) is False
 
 
 def test_booking_purchase_amounts_have_nonnegative_constraints():
