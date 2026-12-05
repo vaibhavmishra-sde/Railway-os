@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.data.network import ROUTES, SERVICES, STATIONS, validate_catalog
 from app.models.identity import Role
+from app.models.inventory import ServiceSeatInventory
 from app.models.route import Route, RouteStop
 from app.models.seat import BerthType, Seat
 from app.models.service import ServiceStop, TrainService
@@ -240,6 +241,34 @@ def seed_service_stops(
     return created
 
 
+def seed_service_inventory(
+    session: Session, services: dict[str, TrainService]
+) -> list[ServiceSeatInventory]:
+    """Create one available inventory row for every seat on every service."""
+    created: list[ServiceSeatInventory] = []
+    for service in services.values():
+        seat_rows = session.execute(
+            select(Seat)
+            .join(Coach, Seat.coach_id == Coach.id)
+            .where(Coach.train_id == service.train_id)
+        ).scalars()
+        existing = {
+            row.seat_id
+            for row in session.scalars(
+                select(ServiceSeatInventory).where(
+                    ServiceSeatInventory.service_id == service.id
+                )
+            )
+        }
+        for seat in seat_rows:
+            if seat.id not in existing:
+                row = ServiceSeatInventory(service_id=service.id, seat_id=seat.id)
+                session.add(row)
+                created.append(row)
+    session.flush()
+    return created
+
+
 def seed_full_network(session: Session) -> dict[str, int]:
     """Seed the complete demo catalog and return inserted/catalog counts."""
     roles = seed_roles(session)
@@ -249,6 +278,7 @@ def seed_full_network(session: Session) -> dict[str, int]:
     seats = seed_seats(session, coaches)
     services = seed_services(session, trains, routes)
     stops = seed_service_stops(session, services)
+    inventory = seed_service_inventory(session, services)
     session.commit()
 
     return {
@@ -260,6 +290,7 @@ def seed_full_network(session: Session) -> dict[str, int]:
         "seats": len(seats),
         "services": len(services),
         "stops": len(stops),
+        "inventory": len(inventory),
     }
 
 
