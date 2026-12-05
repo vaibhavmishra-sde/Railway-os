@@ -93,3 +93,12 @@
 - Done: Result-card selection now carries the chosen train into the booking preview, including route, service date, and timing; added selection label assertions.
 - Verification: `npm.cmd run build` passed; `npm.cmd run lint` passed with one existing Fast Refresh warning in `frontend/src/main.tsx`.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` were not present in this checkout; followed the existing project roadmap and Day 52 task trail.
+## Day 62 — Sellable service inventory
+
+- Date: 2026-12-05
+- Status: Complete
+- Done: Seeded idempotent `ServiceSeatInventory` rows for every physical seat on each dated service, and updated journey search to report only sellable seats grouped by class. Seat-class filtering now uses real available inventory instead of coach presence.
+- Verification: `122` backend tests passed; Ruff check/format passed; frontend build and lint passed.
+- Follow-up: Day 63 writes deeper inventory/domain tests and reviews transactional boundaries.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
