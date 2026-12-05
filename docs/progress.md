@@ -104,7 +104,7 @@
 
 ## Day 63 — Inventory domain boundaries
 
-- Date: 2026-12-06
+- Date: 2026-12-05
 - Status: Complete
 - Done: Added explicit sellability rules for available seats and expired holds, made availability queries include expired holds without mutating database state, and added domain tests covering sold, blocked, active-hold, and expired-hold behavior.
 - Verification: Backend tests, Ruff checks/formatting, and frontend build passed.
