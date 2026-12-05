@@ -102,3 +102,12 @@
 - Follow-up: Day 63 writes deeper inventory/domain tests and reviews transactional boundaries.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 63 — Inventory domain boundaries
+
+- Date: 2026-12-06
+- Status: Complete
+- Done: Added explicit sellability rules for available seats and expired holds, made availability queries include expired holds without mutating database state, and added domain tests covering sold, blocked, active-hold, and expired-hold behavior.
+- Verification: Backend tests, Ruff checks/formatting, and frontend build passed.
+- Follow-up: Day 64 begins the safe booking API work.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
