@@ -120,3 +120,12 @@
 - Follow-up: Day 65 implements atomic seat assignment with PostgreSQL row locking.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 65 - Atomic seat assignment
+
+- Date: 2026-12-07
+- Status: Complete
+- Done: Implemented atomic sellable-seat assignment with PostgreSQL `FOR UPDATE` row locking, deterministic seat selection, insufficient-inventory protection, booking ownership, and caller-owned commit/rollback boundaries.
+- Verification: Backend tests, Ruff checks/formatting, and frontend build/lint passed.
+- Follow-up: Day 66 creates the booking endpoint with traveller validation and PNR generation.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
