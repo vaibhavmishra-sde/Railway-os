@@ -296,3 +296,32 @@ class JourneySearchResponse(BaseModel):
     limit: int = Field(ge=1, le=100)
     sort: Literal["departure", "duration", "fare"] = "departure"
     descending: bool = False
+
+
+class BookingQuoteRequest(BaseModel):
+    """Inputs required to validate and price one passenger journey quote."""
+
+    service_id: str = Field(min_length=1, max_length=36)
+    origin: str = Field(min_length=2, max_length=10)
+    destination: str = Field(min_length=2, max_length=10)
+    seat_class: SeatClass
+    passenger_count: int = Field(default=1, ge=1, le=6)
+
+    @field_validator("origin", "destination")
+    @classmethod
+    def normalize_station_code(cls, value: str) -> str:
+        return value.strip().upper()
+
+
+class BookingQuoteResponse(BaseModel):
+    """A priced, availability-checked quote that is not a seat reservation."""
+
+    service_id: str
+    service_date: date
+    origin: str
+    destination: str
+    seat_class: SeatClass
+    passenger_count: int
+    fare_per_passenger_minor: int
+    total_amount_minor: int
+    available_seats: int
