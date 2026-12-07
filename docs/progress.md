@@ -111,3 +111,12 @@
 - Follow-up: Day 64 begins the safe booking API work.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 64 — Availability-checked booking quotes
+
+- Date: 2026-12-07
+- Status: Complete
+- Done: Added `POST /api/v1/bookings/quote` with station-order validation, cancelled-service protection, class availability recheck, passenger limits, and deterministic fare totals. The quote is read-only and does not reserve seats.
+- Verification: `127` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 65 implements atomic seat assignment with PostgreSQL row locking.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
