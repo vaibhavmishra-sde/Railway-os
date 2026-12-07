@@ -10,6 +10,10 @@ from app.models.seat import Seat
 from app.models.train import Coach, SeatClass
 
 
+class InsufficientInventoryError(ValueError):
+    """Raised when a booking requests more seats than can be assigned."""
+
+
 def inventory_is_sellable(
     status: InventoryStatus,
     held_until: datetime | None = None,
@@ -55,3 +59,52 @@ def available_seat_counts(session: Session, service_id: str) -> dict[SeatClass, 
 def available_seat_total(session: Session, service_id: str) -> int:
     """Return the total number of available physical seats for a service."""
     return sum(available_seat_counts(session, service_id).values())
+
+
+def assign_available_seats(
+    session: Session,
+    *,
+    service_id: str,
+    seat_class: SeatClass,
+    quantity: int,
+    booking_id: str,
+) -> list[ServiceSeatInventory]:
+    """Assign sellable seats inside the caller's transaction using row locks.
+
+    PostgreSQL ``FOR UPDATE`` prevents concurrent booking transactions from
+    selecting the same inventory rows. This function never commits.
+    """
+    if quantity < 1:
+        raise ValueError("quantity must be at least one")
+
+    now = datetime.now(UTC)
+    candidates = session.scalars(
+        select(ServiceSeatInventory)
+        .join(Seat, ServiceSeatInventory.seat_id == Seat.id)
+        .join(Coach, Seat.coach_id == Coach.id)
+        .where(
+            ServiceSeatInventory.service_id == service_id,
+            Coach.seat_class == seat_class,
+            or_(
+                ServiceSeatInventory.status == InventoryStatus.AVAILABLE,
+                and_(
+                    ServiceSeatInventory.status == InventoryStatus.HELD,
+                    ServiceSeatInventory.held_until <= now,
+                ),
+            ),
+        )
+        .order_by(ServiceSeatInventory.id)
+        .with_for_update()
+    ).all()
+    if len(candidates) < quantity:
+        raise InsufficientInventoryError(
+            f"Only {len(candidates)} {seat_class.value} seat(s) are available"
+        )
+
+    assigned = candidates[:quantity]
+    for inventory in assigned:
+        inventory.status = InventoryStatus.SOLD
+        inventory.booking_id = booking_id
+        inventory.held_until = None
+    session.flush()
+    return assigned
