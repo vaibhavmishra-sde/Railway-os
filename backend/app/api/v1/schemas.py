@@ -325,3 +325,58 @@ class BookingQuoteResponse(BaseModel):
     fare_per_passenger_minor: int
     total_amount_minor: int
     available_seats: int
+
+
+class TravellerCreate(BaseModel):
+    """Passenger details required before a ticket can be issued."""
+
+    full_name: str = Field(min_length=2, max_length=200)
+    date_of_birth: date | None = None
+    identity_reference: str | None = Field(default=None, max_length=100)
+
+    @field_validator("full_name")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        name = " ".join(value.split())
+        if len(name) < 2:
+            raise ValueError("Traveller name must contain at least two characters")
+        return name
+
+
+class BookingCreate(BaseModel):
+    """Validated input for creating a confirmed booking and its tickets."""
+
+    service_id: str = Field(min_length=1, max_length=36)
+    origin: str = Field(min_length=2, max_length=10)
+    destination: str = Field(min_length=2, max_length=10)
+    seat_class: SeatClass
+    travellers: list[TravellerCreate] = Field(min_length=1, max_length=6)
+
+    @field_validator("origin", "destination")
+    @classmethod
+    def normalize_station_code(cls, value: str) -> str:
+        return value.strip().upper()
+
+
+class TicketResponse(BaseModel):
+    """Public ticket details returned after seat assignment."""
+
+    ticket_id: str
+    traveller_id: str
+    seat_id: str
+    fare_amount_minor: int
+
+
+class BookingResponse(BaseModel):
+    """Confirmed booking summary returned by the booking command."""
+
+    booking_id: str
+    pnr: str
+    status: str
+    service_id: str
+    service_date: date
+    origin: str
+    destination: str
+    seat_class: SeatClass
+    total_amount_minor: int
+    tickets: list[TicketResponse]
