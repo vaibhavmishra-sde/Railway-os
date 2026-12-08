@@ -129,3 +129,12 @@
 - Follow-up: Day 66 creates the booking endpoint with traveller validation and PNR generation.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 66 - Confirmed booking endpoint
+
+- Date: 2026-12-08
+- Status: Complete
+- Done: Added authenticated booking creation with traveller validation, journey and fare rechecks, atomic seat assignment, confirmed tickets, fare records, and collision-safe PNR generation.
+- Verification: `133` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 67 adds idempotency handling for repeated booking submissions.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
