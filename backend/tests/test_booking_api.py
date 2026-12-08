@@ -1,0 +1,76 @@
+"""Contract tests for confirmed booking creation."""
+
+from sqlalchemy import select
+
+from app.models.inventory import InventoryStatus, ServiceSeatInventory
+from app.models.service import TrainService
+from app.models.train import Train
+from app.seed.network import seed_full_network
+
+
+def _seeded_service(db_session):
+    seed_full_network(db_session)
+    return db_session.scalar(
+        select(TrainService).join(Train).where(Train.number == "12001")
+    )
+
+
+def test_booking_creates_pnr_tickets_and_sold_inventory(
+    authenticated_client, db_session
+):
+    service = _seeded_service(db_session)
+    response = authenticated_client.post(
+        "/api/v1/bookings",
+        json={
+            "service_id": service.id,
+            "origin": "NCR",
+            "destination": "CST",
+            "seat_class": "SLEEPER",
+            "travellers": [{"full_name": "Ada Lovelace"}],
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["pnr"].startswith("RO")
+    assert len(body["pnr"]) == 10
+    assert body["status"] == "CONFIRMED"
+    assert body["total_amount_minor"] == 1023
+    assert len(body["tickets"]) == 1
+    sold = db_session.scalar(
+        select(ServiceSeatInventory).where(
+            ServiceSeatInventory.booking_id == body["booking_id"],
+            ServiceSeatInventory.status == InventoryStatus.SOLD,
+        )
+    )
+    assert sold is not None
+
+
+def test_booking_requires_authentication(client):
+    response = client.post(
+        "/api/v1/bookings",
+        json={
+            "service_id": "missing",
+            "origin": "NCR",
+            "destination": "CST",
+            "seat_class": "SLEEPER",
+            "travellers": [{"full_name": "Ada Lovelace"}],
+        },
+    )
+
+    assert response.status_code == 401
+
+
+def test_booking_rejects_invalid_traveller_name(authenticated_client):
+    response = authenticated_client.post(
+        "/api/v1/bookings",
+        json={
+            "service_id": "missing",
+            "origin": "NCR",
+            "destination": "CST",
+            "seat_class": "SLEEPER",
+            "travellers": [{"full_name": " "}],
+        },
+    )
+
+    assert response.status_code == 422
