@@ -1,32 +1,39 @@
 """Booking quote endpoints."""
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.v1.schemas import BookingQuoteRequest, BookingQuoteResponse
+from app.api.v1.auth import current_user
+from app.api.v1.schemas import (
+    BookingCreate,
+    BookingQuoteRequest,
+    BookingQuoteResponse,
+    BookingResponse,
+    TicketResponse,
+)
 from app.db.session import get_db
+from app.models.booking import Booking, BookingStatus, Fare, Ticket, Traveller
+from app.models.identity import User
 from app.models.service import ServiceStatus, TrainService
 from app.services.fare import calculate_fares
-from app.services.inventory import available_seat_counts
+from app.services.inventory import assign_available_seats, available_seat_counts
+from app.services.pnr import generate_pnr
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
 
 
-@router.post("/quote", response_model=BookingQuoteResponse)
-def create_booking_quote(
-    payload: BookingQuoteRequest,
-    db: Session = Depends(get_db),  # noqa: B008
-) -> BookingQuoteResponse:
-    """Validate a direct journey and return a current, non-reserving quote."""
-    service = db.get(TrainService, payload.service_id)
+def _get_validated_service(
+    db: Session, service_id: str, origin: str, destination: str
+) -> tuple[TrainService, object, object]:
+    service = db.get(TrainService, service_id)
     if service is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Service not found")
     if service.status == ServiceStatus.CANCELLED:
         raise HTTPException(status.HTTP_409_CONFLICT, "Service is cancelled")
-
     stops = {stop.station.code: stop for stop in service.service_stops}
-    origin_stop = stops.get(payload.origin)
-    destination_stop = stops.get(payload.destination)
+    origin_stop = stops.get(origin)
+    destination_stop = stops.get(destination)
     if origin_stop is None or destination_stop is None:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -37,6 +44,18 @@ def create_booking_quote(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "Origin must occur before destination",
         )
+    return service, origin_stop, destination_stop
+
+
+@router.post("/quote", response_model=BookingQuoteResponse)
+def create_booking_quote(
+    payload: BookingQuoteRequest,
+    db: Session = Depends(get_db),  # noqa: B008
+) -> BookingQuoteResponse:
+    """Validate a direct journey and return a current, non-reserving quote."""
+    service, _, _ = _get_validated_service(
+        db, payload.service_id, payload.origin, payload.destination
+    )
 
     available_seats = available_seat_counts(db, service.id).get(payload.seat_class, 0)
     if available_seats < payload.passenger_count:
@@ -57,4 +76,82 @@ def create_booking_quote(
         fare_per_passenger_minor=fare,
         total_amount_minor=fare * payload.passenger_count,
         available_seats=available_seats,
+    )
+
+
+@router.post("", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
+def create_booking(
+    payload: BookingCreate,
+    db: Session = Depends(get_db),  # noqa: B008
+    user: User = Depends(current_user),  # noqa: B008
+) -> BookingResponse:
+    """Create a confirmed booking and assign its seats in one transaction."""
+    service, origin_stop, destination_stop = _get_validated_service(
+        db, payload.service_id, payload.origin, payload.destination
+    )
+    fare = calculate_fares(service.route.total_distance_km, [payload.seat_class])[
+        payload.seat_class
+    ]
+    booking = Booking(
+        user_id=user.id,
+        service_id=service.id,
+        status=BookingStatus.CONFIRMED,
+        total_amount_minor=fare * len(payload.travellers),
+    )
+    db.add(booking)
+    db.flush()
+    booking.pnr = generate_pnr(
+        lambda candidate: db.scalar(select(Booking.id).where(Booking.pnr == candidate))
+        is None
+    )
+    assigned = assign_available_seats(
+        db,
+        service_id=service.id,
+        seat_class=payload.seat_class,
+        quantity=len(payload.travellers),
+        booking_id=booking.id,
+    )
+    db.add(
+        Fare(
+            booking_id=booking.id,
+            seat_class=payload.seat_class.value,
+            amount_minor=booking.total_amount_minor,
+        )
+    )
+    tickets: list[TicketResponse] = []
+    for traveller_payload, inventory in zip(payload.travellers, assigned, strict=False):
+        traveller = Traveller(booking_id=booking.id, **traveller_payload.model_dump())
+        db.add(traveller)
+        db.flush()
+        ticket = Ticket(
+            booking_id=booking.id,
+            traveller_id=traveller.id,
+            seat_id=inventory.seat_id,
+            boarding_station_id=origin_stop.station_id,
+            arrival_station_id=destination_stop.station_id,
+            status="CONFIRMED",
+            fare_amount_minor=fare,
+        )
+        db.add(ticket)
+        db.flush()
+        tickets.append(
+            TicketResponse(
+                ticket_id=ticket.id,
+                traveller_id=traveller.id,
+                seat_id=inventory.seat_id,
+                fare_amount_minor=fare,
+            )
+        )
+    db.commit()
+    return BookingResponse(
+        booking_id=booking.id,
+        pnr=booking.pnr,
+        status=booking.status.value,
+        service_id=service.id,
+        service_date=service.service_date,
+        origin=payload.origin,
+        destination=payload.destination,
+        seat_class=payload.seat_class,
+        total_amount_minor=booking.total_amount_minor,
+        tickets=tickets,
     )
