@@ -35,6 +35,7 @@ repository root after installing the backend development dependencies.
 Authentication hardening details are documented in
 [the Day 35 auth note](docs/day-035-auth-hardening.md).
 
+
 ## Platform overview
 
 RailwayOS turns railway network information into a dependable operational
