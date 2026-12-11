@@ -2,6 +2,7 @@
 
 from sqlalchemy import select
 
+from app.models.booking import Booking
 from app.models.inventory import InventoryStatus, ServiceSeatInventory
 from app.models.service import TrainService
 from app.models.train import Train
@@ -74,3 +75,48 @@ def test_booking_rejects_invalid_traveller_name(authenticated_client):
     )
 
     assert response.status_code == 422
+
+
+def test_booking_replay_returns_original_without_new_seat_assignment(
+    authenticated_client, db_session
+):
+    service = _seeded_service(db_session)
+    payload = {
+        "service_id": service.id,
+        "origin": "NCR",
+        "destination": "CST",
+        "seat_class": "SLEEPER",
+        "idempotency_key": "checkout-67-001",
+        "travellers": [{"full_name": "Ada Lovelace"}],
+    }
+
+    first = authenticated_client.post("/api/v1/bookings", json=payload)
+    replay = authenticated_client.post("/api/v1/bookings", json=payload)
+
+    assert first.status_code == 201
+    assert replay.status_code == 201
+    assert replay.json() == first.json()
+    assert db_session.query(Booking).count() == 1
+
+
+def test_booking_rejects_reused_key_with_changed_request(
+    authenticated_client, db_session
+):
+    service = _seeded_service(db_session)
+    payload = {
+        "service_id": service.id,
+        "origin": "NCR",
+        "destination": "CST",
+        "seat_class": "SLEEPER",
+        "idempotency_key": "checkout-67-002",
+        "travellers": [{"full_name": "Ada Lovelace"}],
+    }
+
+    first = authenticated_client.post("/api/v1/bookings", json=payload)
+    changed = {**payload, "travellers": [{"full_name": "Grace Hopper"}]}
+    conflict = authenticated_client.post("/api/v1/bookings", json=changed)
+
+    assert first.status_code == 201
+    assert conflict.status_code == 409
+    assert "different" in conflict.json()["detail"]
+    assert db_session.query(Booking).count() == 1
