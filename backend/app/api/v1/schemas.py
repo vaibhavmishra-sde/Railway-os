@@ -351,6 +351,7 @@ class BookingCreate(BaseModel):
     destination: str = Field(min_length=2, max_length=10)
     seat_class: SeatClass
     travellers: list[TravellerCreate] = Field(min_length=1, max_length=6)
+    idempotency_key: str | None = Field(default=None, max_length=100)
 
     @field_validator("origin", "destination")
     @classmethod
