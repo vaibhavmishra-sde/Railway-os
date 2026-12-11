@@ -138,3 +138,12 @@
 - Follow-up: Day 67 adds idempotency handling for repeated booking submissions.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 67 - Idempotent booking submissions
+
+- Date: 2026-12-11
+- Status: Complete
+- Done: Added optional booking idempotency keys, stable request fingerprints, replay responses for identical submissions, and conflict responses when a key is reused with changed booking data.
+- Verification: `135` backend tests passed; Ruff check/format passed; frontend build/lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 68 implements simulated payment confirmation/failure and safe held-seat release.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
