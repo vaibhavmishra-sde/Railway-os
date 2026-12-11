@@ -18,6 +18,12 @@ from app.models.identity import User
 from app.models.service import ServiceStatus, TrainService
 from app.services.fare import calculate_fares
 from app.services.inventory import assign_available_seats, available_seat_counts
+from app.services.payment import (
+    IdempotencyConflict,
+    ensure_same_idempotent_request,
+    normalize_idempotency_key,
+    payment_request_fingerprint,
+)
 from app.services.pnr import generate_pnr
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
@@ -45,6 +51,42 @@ def _get_validated_service(
             "Origin must occur before destination",
         )
     return service, origin_stop, destination_stop
+
+
+def _booking_fingerprint(payload: BookingCreate) -> str:
+    """Create a stable fingerprint excluding the replay-control key itself."""
+    request_data = payload.model_dump(mode="json", exclude={"idempotency_key"})
+    return payment_request_fingerprint(request_data)
+
+
+def _booking_response(
+    db: Session, booking: Booking, payload: BookingCreate
+) -> BookingResponse:
+    """Build the public response from committed booking records."""
+    tickets = db.scalars(
+        select(Ticket).where(Ticket.booking_id == booking.id).order_by(Ticket.id)
+    ).all()
+    service = db.get(TrainService, booking.service_id)
+    return BookingResponse(
+        booking_id=booking.id,
+        pnr=booking.pnr,
+        status=booking.status.value,
+        service_id=booking.service_id,
+        service_date=service.service_date,
+        origin=payload.origin,
+        destination=payload.destination,
+        seat_class=payload.seat_class,
+        total_amount_minor=booking.total_amount_minor,
+        tickets=[
+            TicketResponse(
+                ticket_id=ticket.id,
+                traveller_id=ticket.traveller_id,
+                seat_id=ticket.seat_id,
+                fare_amount_minor=ticket.fare_amount_minor,
+            )
+            for ticket in tickets
+        ],
+    )
 
 
 @router.post("/quote", response_model=BookingQuoteResponse)
@@ -86,6 +128,29 @@ def create_booking(
     user: User = Depends(current_user),  # noqa: B008
 ) -> BookingResponse:
     """Create a confirmed booking and assign its seats in one transaction."""
+    idempotency_key = None
+    fingerprint = None
+    if payload.idempotency_key is not None:
+        try:
+            idempotency_key = normalize_idempotency_key(payload.idempotency_key)
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+        fingerprint = _booking_fingerprint(payload)
+        existing = db.scalar(
+            select(Booking).where(
+                Booking.user_id == user.id,
+                Booking.idempotency_key == idempotency_key,
+            )
+        )
+        if existing is not None:
+            try:
+                ensure_same_idempotent_request(
+                    existing.idempotency_fingerprint or "", fingerprint
+                )
+            except IdempotencyConflict as exc:
+                raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+            return _booking_response(db, existing, payload)
+
     service, origin_stop, destination_stop = _get_validated_service(
         db, payload.service_id, payload.origin, payload.destination
     )
@@ -97,6 +162,8 @@ def create_booking(
         service_id=service.id,
         status=BookingStatus.CONFIRMED,
         total_amount_minor=fare * len(payload.travellers),
+        idempotency_key=idempotency_key,
+        idempotency_fingerprint=fingerprint,
     )
     db.add(booking)
     db.flush()
@@ -118,7 +185,6 @@ def create_booking(
             amount_minor=booking.total_amount_minor,
         )
     )
-    tickets: list[TicketResponse] = []
     for traveller_payload, inventory in zip(payload.travellers, assigned, strict=False):
         traveller = Traveller(booking_id=booking.id, **traveller_payload.model_dump())
         db.add(traveller)
@@ -134,24 +200,5 @@ def create_booking(
         )
         db.add(ticket)
         db.flush()
-        tickets.append(
-            TicketResponse(
-                ticket_id=ticket.id,
-                traveller_id=traveller.id,
-                seat_id=inventory.seat_id,
-                fare_amount_minor=fare,
-            )
-        )
     db.commit()
-    return BookingResponse(
-        booking_id=booking.id,
-        pnr=booking.pnr,
-        status=booking.status.value,
-        service_id=service.id,
-        service_date=service.service_date,
-        origin=payload.origin,
-        destination=payload.destination,
-        seat_class=payload.seat_class,
-        total_amount_minor=booking.total_amount_minor,
-        tickets=tickets,
-    )
+    return _booking_response(db, booking, payload)
