@@ -366,6 +366,7 @@ class TicketResponse(BaseModel):
     traveller_id: str
     seat_id: str
     fare_amount_minor: int
+    traveller_name: str
 
 
 class BookingResponse(BaseModel):
