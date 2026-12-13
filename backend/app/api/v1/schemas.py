@@ -381,3 +381,18 @@ class BookingResponse(BaseModel):
     seat_class: SeatClass
     total_amount_minor: int
     tickets: list[TicketResponse]
+
+
+class PaymentRequest(BaseModel):
+    """Outcome requested from the deterministic simulated payment provider."""
+
+    outcome: Literal["success", "failure"]
+
+
+class PaymentResponse(BaseModel):
+    """Booking/payment state after a simulated settlement attempt."""
+
+    booking_id: str
+    booking_status: str
+    payment_status: str
+    released_seats: int
