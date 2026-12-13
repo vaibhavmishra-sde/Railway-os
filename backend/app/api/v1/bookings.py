@@ -10,19 +10,35 @@ from app.api.v1.schemas import (
     BookingQuoteRequest,
     BookingQuoteResponse,
     BookingResponse,
+    PaymentRequest,
+    PaymentResponse,
     TicketResponse,
 )
 from app.db.session import get_db
-from app.models.booking import Booking, BookingStatus, Fare, Ticket, Traveller
+from app.models.booking import (
+    Booking,
+    BookingStatus,
+    Fare,
+    PaymentAttempt,
+    PaymentAttemptStatus,
+    Ticket,
+    Traveller,
+)
 from app.models.identity import User
 from app.models.service import ServiceStatus, TrainService
+from app.services.booking import transition_booking
 from app.services.fare import calculate_fares
-from app.services.inventory import assign_available_seats, available_seat_counts
+from app.services.inventory import (
+    assign_available_seats,
+    available_seat_counts,
+    settle_held_seats,
+)
 from app.services.payment import (
     IdempotencyConflict,
     ensure_same_idempotent_request,
     normalize_idempotency_key,
     payment_request_fingerprint,
+    transition_payment,
 )
 from app.services.pnr import generate_pnr
 
@@ -202,3 +218,43 @@ def create_booking(
         db.flush()
     db.commit()
     return _booking_response(db, booking, payload)
+
+
+@router.post("/{booking_id}/payment", response_model=PaymentResponse)
+def settle_payment(
+    booking_id: str,
+    payload: PaymentRequest,
+    db: Session = Depends(get_db),  # noqa: B008
+    user: User = Depends(current_user),  # noqa: B008
+) -> PaymentResponse:
+    """Settle a pending simulated payment and finalize or release held seats."""
+    booking = db.get(Booking, booking_id)
+    if booking is None or booking.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Booking not found")
+    if booking.status != BookingStatus.PAYMENT_PENDING:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Booking is not awaiting payment")
+    succeeded = payload.outcome == "success"
+    target_booking_status = (
+        BookingStatus.CONFIRMED if succeeded else BookingStatus.PAYMENT_FAILED
+    )
+    target_payment_status = (
+        PaymentAttemptStatus.SUCCEEDED if succeeded else PaymentAttemptStatus.FAILED
+    )
+    payment = PaymentAttempt(
+        booking_id=booking.id,
+        amount_minor=booking.total_amount_minor,
+        status=PaymentAttemptStatus.CREATED,
+    )
+    db.add(payment)
+    transition_payment(payment.status, target_payment_status)
+    payment.status = target_payment_status
+    transition_booking(booking.status, target_booking_status)
+    booking.status = target_booking_status
+    released = settle_held_seats(db, booking_id=booking.id, payment_succeeded=succeeded)
+    db.commit()
+    return PaymentResponse(
+        booking_id=booking.id,
+        booking_status=booking.status.value,
+        payment_status=payment.status.value,
+        released_seats=0 if succeeded else released,
+    )
