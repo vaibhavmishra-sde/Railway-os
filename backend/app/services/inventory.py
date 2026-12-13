@@ -108,3 +108,30 @@ def assign_available_seats(
         inventory.held_until = None
     session.flush()
     return assigned
+
+
+def settle_held_seats(
+    session: Session, *, booking_id: str, payment_succeeded: bool
+) -> int:
+    """Finalize or release a booking's held seats without committing.
+
+    The rows are locked before changing state so payment settlement and seat
+    release remain part of the caller's single transaction.
+    """
+    held_rows = session.scalars(
+        select(ServiceSeatInventory)
+        .where(
+            ServiceSeatInventory.booking_id == booking_id,
+            ServiceSeatInventory.status == InventoryStatus.HELD,
+        )
+        .with_for_update()
+    ).all()
+    for inventory in held_rows:
+        inventory.status = (
+            InventoryStatus.SOLD if payment_succeeded else InventoryStatus.AVAILABLE
+        )
+        if not payment_succeeded:
+            inventory.booking_id = None
+            inventory.held_until = None
+    session.flush()
+    return len(held_rows)
