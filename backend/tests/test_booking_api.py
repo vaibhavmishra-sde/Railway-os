@@ -38,6 +38,16 @@ def test_booking_creates_pnr_tickets_and_sold_inventory(
     assert body["status"] == "CONFIRMED"
     assert body["total_amount_minor"] == 1023
     assert len(body["tickets"]) == 1
+    assert body["tickets"][0]["traveller_name"] == "Ada Lovelace"
+    assert (
+        authenticated_client.get(f"/api/v1/bookings/{body['booking_id']}").status_code
+        == 200
+    )
+    assert authenticated_client.get("/api/v1/bookings").json()[0]["pnr"] == body["pnr"]
+    assert (
+        authenticated_client.get(f"/api/v1/bookings/pnr/{body['pnr']}").status_code
+        == 200
+    )
     sold = db_session.scalar(
         select(ServiceSeatInventory).where(
             ServiceSeatInventory.booking_id == body["booking_id"],
