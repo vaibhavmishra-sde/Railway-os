@@ -147,3 +147,12 @@
 - Follow-up: Day 68 implements simulated payment confirmation/failure and safe held-seat release.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 68 - Simulated payment settlement
+
+- Date: 2026-12-13
+- Status: Complete
+- Done: Added simulated payment success/failure settlement, payment-attempt records, lifecycle transition checks, sold-seat finalization on success, and safe release of held seats on failure.
+- Verification: `137` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 69 adds booking detail, passenger booking list, and public PNR lookup endpoints.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
