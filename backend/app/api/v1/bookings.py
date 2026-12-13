@@ -26,6 +26,7 @@ from app.models.booking import (
 )
 from app.models.identity import User
 from app.models.service import ServiceStatus, TrainService
+from app.models.station import Station
 from app.services.booking import transition_booking
 from app.services.fare import calculate_fares
 from app.services.inventory import (
@@ -75,23 +76,33 @@ def _booking_fingerprint(payload: BookingCreate) -> str:
     return payment_request_fingerprint(request_data)
 
 
-def _booking_response(
-    db: Session, booking: Booking, payload: BookingCreate
-) -> BookingResponse:
-    """Build the public response from committed booking records."""
+def _booking_response(db: Session, booking: Booking) -> BookingResponse:
+    """Build a booking response from persisted records."""
     tickets = db.scalars(
         select(Ticket).where(Ticket.booking_id == booking.id).order_by(Ticket.id)
     ).all()
     service = db.get(TrainService, booking.service_id)
+    fare = db.scalar(select(Fare).where(Fare.booking_id == booking.id))
+    origin = db.get(Station, tickets[0].boarding_station_id)
+    destination = db.get(Station, tickets[0].arrival_station_id)
+    seat_class = fare.seat_class
+    traveller_names = {
+        traveller.id: traveller.full_name
+        for traveller in db.scalars(
+            select(Traveller).where(
+                Traveller.id.in_([ticket.traveller_id for ticket in tickets])
+            )
+        )
+    }
     return BookingResponse(
         booking_id=booking.id,
         pnr=booking.pnr,
         status=booking.status.value,
         service_id=booking.service_id,
         service_date=service.service_date,
-        origin=payload.origin,
-        destination=payload.destination,
-        seat_class=payload.seat_class,
+        origin=origin.code,
+        destination=destination.code,
+        seat_class=seat_class,
         total_amount_minor=booking.total_amount_minor,
         tickets=[
             TicketResponse(
@@ -99,6 +110,7 @@ def _booking_response(
                 traveller_id=ticket.traveller_id,
                 seat_id=ticket.seat_id,
                 fare_amount_minor=ticket.fare_amount_minor,
+                traveller_name=traveller_names[ticket.traveller_id],
             )
             for ticket in tickets
         ],
@@ -165,7 +177,7 @@ def create_booking(
                 )
             except IdempotencyConflict as exc:
                 raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
-            return _booking_response(db, existing, payload)
+            return _booking_response(db, existing)
 
     service, origin_stop, destination_stop = _get_validated_service(
         db, payload.service_id, payload.origin, payload.destination
@@ -217,7 +229,46 @@ def create_booking(
         db.add(ticket)
         db.flush()
     db.commit()
-    return _booking_response(db, booking, payload)
+    return _booking_response(db, booking)
+
+
+@router.get("", response_model=list[BookingResponse])
+def list_bookings(
+    db: Session = Depends(get_db),  # noqa: B008
+    user: User = Depends(current_user),  # noqa: B008
+) -> list[BookingResponse]:
+    """List only bookings owned by the authenticated passenger."""
+    bookings = db.scalars(
+        select(Booking)
+        .where(Booking.user_id == user.id)
+        .order_by(Booking.created_at.desc())
+    ).all()
+    return [_booking_response(db, booking) for booking in bookings]
+
+
+@router.get("/pnr/{pnr}", response_model=BookingResponse)
+def get_booking_by_pnr(
+    pnr: str,
+    db: Session = Depends(get_db),  # noqa: B008
+) -> BookingResponse:
+    """Look up a booking by public PNR without exposing account identity."""
+    booking = db.scalar(select(Booking).where(Booking.pnr == pnr.strip().upper()))
+    if booking is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Booking not found")
+    return _booking_response(db, booking)
+
+
+@router.get("/{booking_id}", response_model=BookingResponse)
+def get_booking(
+    booking_id: str,
+    db: Session = Depends(get_db),  # noqa: B008
+    user: User = Depends(current_user),  # noqa: B008
+) -> BookingResponse:
+    """Return a booking only to its owning passenger."""
+    booking = db.get(Booking, booking_id)
+    if booking is None or booking.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Booking not found")
+    return _booking_response(db, booking)
 
 
 @router.post("/{booking_id}/payment", response_model=PaymentResponse)
