@@ -156,3 +156,12 @@
 - Follow-up: Day 69 adds booking detail, passenger booking list, and public PNR lookup endpoints.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 69 - Booking retrieval and PNR lookup
+
+- Date: 2026-12-13
+- Status: Complete
+- Done: Added owner-authorized booking detail and passenger-list endpoints plus a public PNR lookup endpoint with safe persisted ticket and traveller details.
+- Verification: `137` backend tests passed; Ruff check/format passed; frontend build/lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 70 adds concurrency and transaction-failure integration tests.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
