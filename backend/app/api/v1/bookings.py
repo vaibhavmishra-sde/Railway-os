@@ -1,5 +1,7 @@
 """Booking quote endpoints."""
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -44,6 +46,7 @@ from app.services.payment import (
 from app.services.pnr import generate_pnr
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
+logger = logging.getLogger("railwayos.bookings")
 
 
 def _get_validated_service(
@@ -177,6 +180,7 @@ def create_booking(
                 )
             except IdempotencyConflict as exc:
                 raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+            logger.info("booking replay booking_id=%s user_id=%s", existing.id, user.id)
             return _booking_response(db, existing)
 
     service, origin_stop, destination_stop = _get_validated_service(
@@ -229,6 +233,12 @@ def create_booking(
         db.add(ticket)
         db.flush()
     db.commit()
+    logger.info(
+        "booking created booking_id=%s pnr=%s user_id=%s",
+        booking.id,
+        booking.pnr,
+        user.id,
+    )
     return _booking_response(db, booking)
 
 
@@ -303,6 +313,12 @@ def settle_payment(
     booking.status = target_booking_status
     released = settle_held_seats(db, booking_id=booking.id, payment_succeeded=succeeded)
     db.commit()
+    logger.info(
+        "payment settled booking_id=%s outcome=%s released_seats=%s",
+        booking.id,
+        payload.outcome,
+        released,
+    )
     return PaymentResponse(
         booking_id=booking.id,
         booking_status=booking.status.value,
