@@ -165,3 +165,12 @@
 - Follow-up: Day 70 adds concurrency and transaction-failure integration tests.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 70 - Concurrency and transaction-failure tests
+
+- Date: 2026-12-14
+- Status: Complete
+- Done: Added transaction-failure rollback coverage, sold-inventory overflow coverage, and an explicit PostgreSQL-only integration boundary for row-lock concurrency behavior.
+- Verification: Backend tests, Ruff check/format, frontend build, and frontend lint passed.
+- Follow-up: Day 71 begins operational hardening for booking workflows.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
