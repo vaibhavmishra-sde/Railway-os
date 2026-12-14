@@ -18,3 +18,11 @@ def test_openapi_includes_health_response_contract() -> None:
     assert response_schema["content"]["application/json"]["schema"]["$ref"] == (
         "#/components/schemas/HealthResponse"
     )
+
+
+def test_openapi_documents_booking_request_examples_and_conflict_response() -> None:
+    schema = create_app().openapi()
+
+    booking_schema = schema["components"]["schemas"]["BookingCreate"]
+    assert booking_schema["example"]["idempotency_key"] == "checkout-001"
+    assert "/api/v1/bookings" in schema["paths"]

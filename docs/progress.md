@@ -174,3 +174,9 @@
 - Follow-up: Day 71 begins operational hardening for booking workflows.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Post-Day 70 - Booking operational hardening
+
+- Date: 2026-12-14
+- Done: Added stable database-conflict responses, booking workflow logs, OpenAPI request examples, and a CI coverage threshold for future booking changes.
+- Verification: `140` backend tests passed; Ruff check/format passed; frontend build/lint passed with one existing Fast Refresh warning.
+
