@@ -67,3 +67,53 @@ def test_assignment_does_not_commit_caller_transaction(db_session):
         booking_id="booking-3",
     )
     assert db_session.in_transaction()
+
+
+def test_transaction_failure_rolls_back_seat_assignment(db_session):
+    service = _seeded_service(db_session)
+    try:
+        with db_session.begin_nested():
+            assign_available_seats(
+                db_session,
+                service_id=service.id,
+                seat_class=SeatClass.SLEEPER,
+                quantity=1,
+                booking_id="booking-rollback",
+            )
+            raise RuntimeError("simulated ticket write failure")
+    except RuntimeError:
+        pass
+
+    assert (
+        db_session.scalar(
+            select(ServiceSeatInventory).where(
+                ServiceSeatInventory.service_id == service.id,
+                ServiceSeatInventory.booking_id == "booking-rollback",
+            )
+        )
+        is None
+    )
+
+
+def test_second_allocation_cannot_use_seats_already_sold(db_session):
+    service = _seeded_service(db_session)
+    assign_available_seats(
+        db_session,
+        service_id=service.id,
+        seat_class=SeatClass.SLEEPER,
+        quantity=8,
+        booking_id="booking-capacity",
+    )
+
+    try:
+        assign_available_seats(
+            db_session,
+            service_id=service.id,
+            seat_class=SeatClass.SLEEPER,
+            quantity=1,
+            booking_id="booking-overflow",
+        )
+    except InsufficientInventoryError:
+        pass
+    else:
+        raise AssertionError("expected sold inventory to be unavailable")
