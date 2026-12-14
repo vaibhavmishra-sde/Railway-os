@@ -352,6 +352,18 @@ class BookingCreate(BaseModel):
     seat_class: SeatClass
     travellers: list[TravellerCreate] = Field(min_length=1, max_length=6)
     idempotency_key: str | None = Field(default=None, max_length=100)
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "service_id": "service-id",
+                "origin": "NCR",
+                "destination": "CST",
+                "seat_class": "SLEEPER",
+                "travellers": [{"full_name": "Ada Lovelace"}],
+                "idempotency_key": "checkout-001",
+            }
+        }
+    )
 
     @field_validator("origin", "destination")
     @classmethod
@@ -388,6 +400,7 @@ class PaymentRequest(BaseModel):
     """Outcome requested from the deterministic simulated payment provider."""
 
     outcome: Literal["success", "failure"]
+    model_config = ConfigDict(json_schema_extra={"example": {"outcome": "success"}})
 
 
 class PaymentResponse(BaseModel):
