@@ -180,3 +180,12 @@
 - Done: Added stable database-conflict responses, booking workflow logs, OpenAPI request examples, and a CI coverage threshold for future booking changes.
 - Verification: `140` backend tests passed; Ruff check/format passed; frontend build/lint passed with one existing Fast Refresh warning.
 
+## Day 71 - Search-to-booking route
+
+- Date: 2026-12-15
+- Status: Complete
+- Done: Added a durable `#booking/{service_id}` route when a passenger selects a search result, preserving the selected journey in the booking preview and supporting browser navigation back to search.
+- Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 72 builds the traveller-details form with validation and add/remove traveller actions.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
