@@ -8,7 +8,7 @@ import { journeyCountLabel, journeyTimeLabel, localDateInputValue } from "./serv
 import { clearAccessToken, getAccessToken, saveAccessToken } from "./auth";
 import { addRecentSearch, readRecentSearches, writeRecentSearches, type RecentSearch } from "./recentSearches";
 import { classLabel, durationLabel, fareLabel } from "./journeyResults";
-import { journeyRouteLabel, journeySelectionLabel } from "./journeySelection";
+import { bookingRoute, journeyRouteLabel, journeySelectionLabel } from "./journeySelection";
 import { searchStatusMessage } from "./searchUi";
 
 const today = localDateInputValue();
@@ -33,6 +33,24 @@ function App() {
   const [journeyError, setJourneyError] = useState<string | null>(null);
   const [journeyLoading, setJourneyLoading] = useState(false);
   const [recentSearches, setRecentSearches] = useState<RecentSearch[]>(readRecentSearches);
+
+  useEffect(() => {
+    if (selectedJourney && bookingOpen) {
+      window.history.replaceState(
+        { serviceId: selectedJourney.service_id },
+        "",
+        bookingRoute(selectedJourney.service_id),
+      );
+    }
+  }, [bookingOpen, selectedJourney]);
+
+  useEffect(() => {
+    const handleHistory = () => {
+      if (!window.location.hash.startsWith("#booking/")) setBookingOpen(false);
+    };
+    window.addEventListener("popstate", handleHistory);
+    return () => window.removeEventListener("popstate", handleHistory);
+  }, []);
 
   useEffect(() => {
     if (getAccessToken()) void api.me().then((user) => setUserEmail(user.email)).catch(() => clearAccessToken());
