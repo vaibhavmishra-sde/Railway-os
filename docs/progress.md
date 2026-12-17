@@ -198,3 +198,12 @@
 - Follow-up: Day 73 builds class/seat selection using live availability.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 73 - Live class selection
+
+- Date: 2026-12-17
+- Status: Complete
+- Done: Added live availability typing, filtering of zero-seat classes, class radio selection, and a seat-selection dialog that disables continuation when no valid class is selected.
+- Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 74 adds booking confirmation summary and error-state handling around seat selection.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
