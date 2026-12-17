@@ -10,6 +10,7 @@ import { addRecentSearch, readRecentSearches, writeRecentSearches, type RecentSe
 import { classLabel, durationLabel, fareLabel } from "./journeyResults";
 import { bookingRoute, journeyRouteLabel, journeySelectionLabel } from "./journeySelection";
 import { searchStatusMessage } from "./searchUi";
+import { TravellerDetailsForm } from "./TravellerDetailsForm";
 
 const today = localDateInputValue();
 const statusLabel = (status: string) => status.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -109,6 +110,7 @@ function App() {
     <section className="section" id="services"><div className="section-heading"><div><span className="panel-label">Services · {date}</span><h2>Live services</h2></div><a href="#services">View timetable →</a></div>{query.loading && <p className="notice">Loading live services…</p>}{!query.loading && !query.error && query.data?.length === 0 && <p className="notice">No services are scheduled for this date.</p>}<div className="service-list">{(query.data ?? []).map((service) => <article className="service" key={service.id}><div className="service-id"><span>{service.id}</span><strong>Train {service.train_id}</strong></div><div className="route"><strong>—</strong><span>Route {service.route_id}</span></div><div className="line">●━━━━●</div><div className="route"><strong>—</strong><span>{service.service_date}</span></div><span className="status good">{statusLabel(service.status)}</span><button className="book-link" onClick={() => setBookingOpen(true)}>Book</button></article>)}</div></section>
     {bookingOpen && <dialog open className="modal"><button className="close" aria-label="Close booking preview" onClick={() => setBookingOpen(false)}>×</button><span className="panel-label">Booking preview</span><h2>{journeySelectionLabel(selectedJourney)}</h2><p className="muted">{journeyRouteLabel(journeys?.origin ?? "", journeys?.destination ?? "")}</p>{selectedJourney && <p className="journey-preview">{journeyTimeLabel(selectedJourney.departure_time, selectedJourney.arrival_time)} · {selectedJourney.service_date}</p>}<button className="primary" onClick={() => setBookingOpen(false)}>Continue</button></dialog>}
     {loginOpen && <dialog open className="modal" aria-labelledby="login-title"><button className="close" aria-label="Close sign in" onClick={() => setLoginOpen(false)}>×</button><span className="panel-label">Passenger account</span><h2 id="login-title">Sign in to RailwayOS</h2><form className="login-form" onSubmit={signIn}><label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>{authError && <p className="error" role="alert">{authError}</p>}<button className="primary" type="submit">Sign in</button></form></dialog>}
+    {bookingOpen && selectedJourney && <TravellerDetailsForm open={window.location.hash.startsWith("#booking/")} onClose={() => setBookingOpen(false)} />}
   </main>;
 }
 
