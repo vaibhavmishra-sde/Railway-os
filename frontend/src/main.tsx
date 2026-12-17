@@ -11,6 +11,7 @@ import { classLabel, durationLabel, fareLabel } from "./journeyResults";
 import { bookingRoute, journeyRouteLabel, journeySelectionLabel } from "./journeySelection";
 import { searchStatusMessage } from "./searchUi";
 import { TravellerDetailsForm } from "./TravellerDetailsForm";
+import { SeatSelection } from "./SeatSelectionDialog";
 
 const today = localDateInputValue();
 const statusLabel = (status: string) => status.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -111,6 +112,7 @@ function App() {
     {bookingOpen && <dialog open className="modal"><button className="close" aria-label="Close booking preview" onClick={() => setBookingOpen(false)}>×</button><span className="panel-label">Booking preview</span><h2>{journeySelectionLabel(selectedJourney)}</h2><p className="muted">{journeyRouteLabel(journeys?.origin ?? "", journeys?.destination ?? "")}</p>{selectedJourney && <p className="journey-preview">{journeyTimeLabel(selectedJourney.departure_time, selectedJourney.arrival_time)} · {selectedJourney.service_date}</p>}<button className="primary" onClick={() => setBookingOpen(false)}>Continue</button></dialog>}
     {loginOpen && <dialog open className="modal" aria-labelledby="login-title"><button className="close" aria-label="Close sign in" onClick={() => setLoginOpen(false)}>×</button><span className="panel-label">Passenger account</span><h2 id="login-title">Sign in to RailwayOS</h2><form className="login-form" onSubmit={signIn}><label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>{authError && <p className="error" role="alert">{authError}</p>}<button className="primary" type="submit">Sign in</button></form></dialog>}
     {bookingOpen && selectedJourney && <TravellerDetailsForm open={window.location.hash.startsWith("#booking/")} onClose={() => setBookingOpen(false)} />}
+    {bookingOpen && selectedJourney && <SeatSelection availability={selectedJourney.available_seat_counts ?? {}} open={window.location.hash.startsWith("#booking/")} onClose={() => setBookingOpen(false)} />}
   </main>;
 }
 
