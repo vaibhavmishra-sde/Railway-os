@@ -189,3 +189,12 @@
 - Follow-up: Day 72 builds the traveller-details form with validation and add/remove traveller actions.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 72 - Traveller details form
+
+- Date: 2026-12-17
+- Status: Complete
+- Done: Added traveller draft validation, future-date protection, add/remove traveller actions, a six-traveller limit, and a booking-flow form that blocks invalid submission.
+- Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning.
+- Follow-up: Day 73 builds class/seat selection using live availability.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
