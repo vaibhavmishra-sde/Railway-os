@@ -38,6 +38,7 @@ export type JourneySearchItem = {
   arrival_time: string | null;
   duration_minutes: number | null;
   available_classes: string[];
+  available_seat_counts: Record<string, number>;
   fares: Record<string, number>;
 };
 export type JourneySearchResponse = {
