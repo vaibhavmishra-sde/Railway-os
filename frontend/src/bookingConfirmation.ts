@@ -18,3 +18,8 @@ export const selectionError = (seatClass: string, availability: Record<string, n
   seatClass && (availability[seatClass] ?? 0) > 0
     ? null
     : "That class is no longer available. Choose another class.";
+
+export const demoPnr = (serviceId: number, seatClass: string) => {
+  const classCode = seatClass.replace(/[^A-Z]/gi, "").slice(0, 2).toUpperCase().padEnd(2, "X");
+  return `ROS${String(serviceId).padStart(5, "0")}${classCode}`;
+};
