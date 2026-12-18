@@ -12,6 +12,8 @@ import { bookingRoute, journeyRouteLabel, journeySelectionLabel } from "./journe
 import { searchStatusMessage } from "./searchUi";
 import { TravellerDetailsForm } from "./TravellerDetailsForm";
 import { SeatSelection } from "./SeatSelectionDialog";
+import { BookingConfirmation } from "./bookingConfirmationView";
+import { selectionError } from "./bookingConfirmation";
 
 const today = localDateInputValue();
 const statusLabel = (status: string) => status.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -25,6 +27,8 @@ function App() {
   const [destinationSuggestions, setDestinationSuggestions] = useState<Station[]>([]);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [selectedJourney, setSelectedJourney] = useState<Awaited<ReturnType<typeof api.journeys>>["items"][number] | null>(null);
+  const [selectedSeatClass, setSelectedSeatClass] = useState<string | null>(null);
+  const [bookingError, setBookingError] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -104,6 +108,12 @@ function App() {
     finally { setJourneyLoading(false); }
   };
 
+  const continueToConfirmation = (selectedClass: string) => {
+    const error = selectedJourney ? selectionError(selectedClass, selectedJourney.available_seat_counts ?? {}) : "Choose a journey first.";
+    setBookingError(error);
+    if (!error) setSelectedSeatClass(selectedClass);
+  };
+
   return <main className="shell"><label className="class-control" htmlFor="travel-class">Travel class<select id="travel-class" value={seatClass} onChange={(event) => setSeatClass(event.target.value as SeatClass)}>{SEAT_CLASSES.map((option) => <option key={option} value={option}>{option === "ANY" ? "Any class" : option}</option>)}</select></label>
     <header className="topbar"><a className="brand" href="#top">Railway<span>OS</span></a><nav aria-label="Primary navigation"><a href="#search">Journeys</a><a href="#services">Live services</a></nav>{userEmail ? <button className="profile" onClick={() => { clearAccessToken(); setUserEmail(null); }}>Sign out</button> : <button className="profile" onClick={() => setLoginOpen(true)}>Sign in</button>}</header>
     <section className="hero" id="top"><div><p className="eyebrow">Network control, simplified</p><h1>Plan the journey.<br /><em>Run the network.</em></h1><p className="intro">A dependable workspace for passengers and railway teams to find services, monitor movement, and act on what matters.</p></div><div className="hero-panel"><span className="panel-label">Network pulse</span><strong>98.4%</strong><p>Services running on schedule</p><div className="pulse-bar"><i /></div></div></section>
@@ -112,7 +122,8 @@ function App() {
     {bookingOpen && <dialog open className="modal"><button className="close" aria-label="Close booking preview" onClick={() => setBookingOpen(false)}>×</button><span className="panel-label">Booking preview</span><h2>{journeySelectionLabel(selectedJourney)}</h2><p className="muted">{journeyRouteLabel(journeys?.origin ?? "", journeys?.destination ?? "")}</p>{selectedJourney && <p className="journey-preview">{journeyTimeLabel(selectedJourney.departure_time, selectedJourney.arrival_time)} · {selectedJourney.service_date}</p>}<button className="primary" onClick={() => setBookingOpen(false)}>Continue</button></dialog>}
     {loginOpen && <dialog open className="modal" aria-labelledby="login-title"><button className="close" aria-label="Close sign in" onClick={() => setLoginOpen(false)}>×</button><span className="panel-label">Passenger account</span><h2 id="login-title">Sign in to RailwayOS</h2><form className="login-form" onSubmit={signIn}><label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>{authError && <p className="error" role="alert">{authError}</p>}<button className="primary" type="submit">Sign in</button></form></dialog>}
     {bookingOpen && selectedJourney && <TravellerDetailsForm open={window.location.hash.startsWith("#booking/")} onClose={() => setBookingOpen(false)} />}
-    {bookingOpen && selectedJourney && <SeatSelection availability={selectedJourney.available_seat_counts ?? {}} open={window.location.hash.startsWith("#booking/")} onClose={() => setBookingOpen(false)} />}
+    {bookingOpen && selectedJourney && <SeatSelection availability={selectedJourney.available_seat_counts ?? {}} open={window.location.hash.startsWith("#booking/") && !selectedSeatClass} error={bookingError} onContinue={continueToConfirmation} onClose={() => { setBookingError(null); setBookingOpen(false); }} />}
+    {bookingOpen && selectedJourney && <BookingConfirmation journey={selectedJourney} seatClass={selectedSeatClass} origin={journeys?.origin ?? ""} destination={journeys?.destination ?? ""} open={window.location.hash.startsWith("#booking/") && Boolean(selectedSeatClass)} error={bookingError} onClose={() => { setBookingError(null); setSelectedSeatClass(null); }} />}
   </main>;
 }
 
