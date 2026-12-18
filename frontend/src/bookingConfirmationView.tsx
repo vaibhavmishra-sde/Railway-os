@@ -11,9 +11,10 @@ type Props = {
   destination: string;
   error?: string | null;
   onClose: () => void;
+  onConfirm: () => void;
 };
 
-export function BookingConfirmation({ open, journey, seatClass, origin, destination, error, onClose }: Props) {
+export function BookingConfirmation({ open, journey, seatClass, origin, destination, error, onClose, onConfirm }: Props) {
   if (!open) return null;
   const quote = seatClass ? bookingQuote(seatClass, journey.fares, journey.available_seat_counts) : null;
   const confirmationError = error ?? (!quote || quote.remainingSeats === 0 ? "Select an available class to continue." : null);
@@ -28,6 +29,6 @@ export function BookingConfirmation({ open, journey, seatClass, origin, destinat
       <dl className="booking-summary"><div><dt>Class</dt><dd>{quote?.seatClass}</dd></div><div><dt>Fare</dt><dd>{quote?.fare == null ? "Contact operator" : `₹${quote.fare.toLocaleString("en-IN")}`}</dd></div><div><dt>Availability</dt><dd>{quote?.remainingSeats} seats remaining</dd></div></dl>
       <p className="muted">Payment is simulated for this prototype. Your seat is not held until confirmation.</p>
     </>}
-    <button className="primary" onClick={onClose}>{confirmationError ? "Return to class selection" : "Confirm (demo)"}</button>
+    <button className="primary" onClick={confirmationError ? onClose : onConfirm}>{confirmationError ? "Return to class selection" : "Confirm (demo)"}</button>
   </dialog>;
 }
