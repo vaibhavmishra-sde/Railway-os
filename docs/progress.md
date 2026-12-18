@@ -41,6 +41,15 @@
 - Verification: Documentation review completed; frontend `npm.cmd run build` and `npm.cmd run lint` passed.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 75 - Booking success ticket
+
+- Date: 2026-12-18
+- Status: Complete
+- Done: Added a completed-booking page with a stable demo PNR, confirmed ticket details, class, route, timing, date, status, and print-ticket action. Added print CSS that isolates the ticket from the rest of the application and preserves a back-to-journeys action on screen.
+- Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning. Added PNR-generation assertions to `bookingConfirmation.test.ts`.
+- Follow-up: Day 76 builds My Bookings and public PNR lookup pages.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
 ## Day 61 — Simulated payment and idempotency policy
 
 - Date: 2026-12-01
