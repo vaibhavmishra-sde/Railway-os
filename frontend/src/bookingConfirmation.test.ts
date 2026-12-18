@@ -1,4 +1,4 @@
-import { bookingQuote, selectionError } from "./bookingConfirmation";
+import { bookingQuote, demoPnr, selectionError } from "./bookingConfirmation";
 
 const assert = (condition: boolean, message: string) => {
   if (!condition) throw new Error(message);
@@ -9,3 +9,4 @@ assert(quote.fare === 1450 && quote.remainingSeats === 12, "builds an accurate b
 assert(selectionError("AC", { AC: 12 }) === null, "accepts an available class");
 assert(selectionError("SL", { SL: 0 }) !== null, "rejects an exhausted class");
 assert(selectionError("", {}) !== null, "rejects an empty class");
+assert(demoPnr(42, "AC") === "ROS00042AC", "creates a stable demo PNR");
