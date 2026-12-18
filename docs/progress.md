@@ -207,3 +207,12 @@
 - Follow-up: Day 74 adds booking confirmation summary and error-state handling around seat selection.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 74 - Booking quote review
+
+- Date: 2026-12-18
+- Status: Complete
+- Done: Added a booking quote-review dialog that carries the selected class from live availability into the journey summary, displays fare and remaining seats, and clearly labels simulated payment. Added stale-inventory error handling so exhausted or invalid classes cannot advance to confirmation.
+- Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning. Added focused quote and selection-state assertions in `bookingConfirmation.test.ts`.
+- Follow-up: Day 75 builds the booking-success page with PNR, ticket details, and a print-friendly layout.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
