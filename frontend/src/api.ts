@@ -52,6 +52,18 @@ export type JourneySearchResponse = {
   sort: JourneySort;
   descending: boolean;
 };
+export type BookingRecord = {
+  booking_id: string;
+  pnr: string;
+  status: string;
+  service_id: string;
+  service_date: string;
+  origin: string;
+  destination: string;
+  seat_class: string;
+  total_amount_minor: number;
+  tickets: Array<{ ticket_id: string; traveller_name: string; seat_number: string; seat_class: string }>;
+};
 
 export const normalizeStationCode = (value: string) => value.trim().toUpperCase();
 
@@ -85,5 +97,7 @@ export const api = {
   journeys: (params: JourneySearchParams, signal?: AbortSignal) => request<JourneySearchResponse>(journeySearchPath(params), { signal }),
   login: (email: string, password: string) => request<LoginResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   me: () => request<{ id: string; email: string; is_active: boolean }>("/auth/me"),
+  bookings: () => request<BookingRecord[]>("/bookings"),
+  bookingByPnr: (pnr: string) => request<BookingRecord>(`/bookings/pnr/${encodeURIComponent(pnr.trim().toUpperCase())}`),
 };
 import { getAccessToken } from "./auth";
