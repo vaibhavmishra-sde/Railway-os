@@ -1,0 +1,12 @@
+import { useState } from "react";
+import { api, type BookingRecord } from "./api";
+import { bookingLookupError, normalizePnr } from "./bookingLookup";
+
+const BookingCard = ({ booking }: { booking: BookingRecord }) => <article className="booking-card"><div><strong>{booking.pnr}</strong><span className="status good">{booking.status}</span></div><p>{booking.origin} → {booking.destination}</p><small>{booking.service_date} · {booking.seat_class} · {booking.tickets.length} traveller(s)</small></article>;
+
+export function BookingLookup({ userEmail }: { userEmail: string | null }) {
+  const [pnr, setPnr] = useState(""); const [lookup, setLookup] = useState<BookingRecord | null>(null); const [bookings, setBookings] = useState<BookingRecord[] | null>(null); const [error, setError] = useState<string | null>(null); const [loading, setLoading] = useState(false);
+  const findBooking = async (event: React.FormEvent) => { event.preventDefault(); const validationError = bookingLookupError(pnr); setError(validationError); setLookup(null); if (validationError) return; setLoading(true); try { setLookup(await api.bookingByPnr(normalizePnr(pnr))); } catch (caught) { setError(caught instanceof Error ? caught.message : "Booking not found."); } finally { setLoading(false); } };
+  const loadBookings = async () => { setLoading(true); setError(null); try { setBookings(await api.bookings()); } catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to load your bookings."); } finally { setLoading(false); } };
+  return <section className="booking-tools" aria-label="Booking retrieval"><div className="booking-tool"><span className="panel-label">Public lookup</span><h2>Find a booking</h2><form onSubmit={findBooking} className="lookup-form"><label>PNR<input aria-label="PNR" value={pnr} onChange={(event) => setPnr(event.target.value)} placeholder="e.g. ROS00042AC" /></label><button className="primary" type="submit" disabled={loading}>{loading ? "Looking up…" : "Look up PNR"}</button></form>{error && <p className="error" role="alert">{error}</p>}{lookup && <BookingCard booking={lookup} />}</div>{userEmail && <div className="booking-tool"><span className="panel-label">Passenger account</span><h2>My bookings</h2><button className="secondary" onClick={loadBookings} disabled={loading}>{loading ? "Loading…" : "Load my bookings"}</button>{bookings?.length === 0 && <p className="notice">You have no bookings yet.</p>}{bookings?.map((booking) => <BookingCard key={booking.booking_id} booking={booking} />)}</div>}</section>;
+}
