@@ -41,6 +41,15 @@
 - Verification: Documentation review completed; frontend `npm.cmd run build` and `npm.cmd run lint` passed.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 76 - My bookings and PNR lookup
+
+- Date: 2026-12-23
+- Status: Complete
+- Done: Connected the frontend to the existing authenticated bookings endpoint and public PNR lookup endpoint. Added PNR normalization and validation, booking cards with route/date/class/status details, signed-in My Bookings loading, empty states, loading states, and not-found/error feedback.
+- Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning. Added focused PNR input validation assertions in `bookingLookup.test.ts`.
+- Follow-up: Day 77 adds UI tests and a manual mobile/browser test of the full booking flow.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
 ## Day 75 - Booking success ticket
 
 - Date: 2026-12-18
