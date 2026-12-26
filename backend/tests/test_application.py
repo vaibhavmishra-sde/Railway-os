@@ -3,7 +3,6 @@
 from app.core.metadata import APP_NAME, APP_VERSION
 from app.main import create_app
 
-
 def test_application_exposes_project_metadata() -> None:
     application = create_app()
 
