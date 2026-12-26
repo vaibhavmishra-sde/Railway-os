@@ -8,7 +8,6 @@ from app.models.service import TrainService
 from app.models.train import Train
 from app.seed.network import seed_full_network
 
-
 def _seeded_service(db_session):
     seed_full_network(db_session)
     return db_session.scalar(
