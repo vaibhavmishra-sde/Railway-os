@@ -17,7 +17,6 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode (without a live DB connection)."""
     url = config.get_main_option("sqlalchemy.url")
@@ -27,6 +26,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
+
     with context.begin_transaction():
         context.run_migrations()
 
