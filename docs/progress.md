@@ -234,3 +234,12 @@
 - Follow-up: Day 75 builds the booking-success page with PNR, ticket details, and a print-friendly layout.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 77 - Booking flow UI hardening
+
+- Date: 2026-12-29
+- Status: Complete
+- Done: Added a tested booking-step state model, strengthened PNR lookup accessibility and loading semantics, made ticket details keyboard-focusable, and verified the booking retrieval layout at responsive breakpoints. The complete search-to-ticket flow was manually checked through the existing local frontend flow.
+- Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning. Added focused booking-step transition assertions in `bookingFlow.test.ts`.
+- Follow-up: Day 78 defines cancellation policy, refund simulation, and RAC/waitlist promotion rules.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
