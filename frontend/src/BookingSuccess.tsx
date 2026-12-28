@@ -16,7 +16,7 @@ export function BookingSuccess({ journey, seatClass, pnr, origin, destination, o
     <span className="panel-label">Booking confirmed</span>
     <h2 id="booking-success-title">Your ticket is ready</h2>
     <p className="success-badge">Confirmed · PNR {pnr}</p>
-    <section className="ticket-card" aria-label="Ticket details">
+    <section className="ticket-card" aria-label="Ticket details" tabIndex={0}>
       <strong>{journeySelectionLabel(journey)}</strong>
       <p className="muted">{journeyRouteLabel(origin, destination)}</p>
       <p>{journeyTimeLabel(journey.departure_time, journey.arrival_time)} · {journey.service_date}</p>
