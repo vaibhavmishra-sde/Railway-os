@@ -238,7 +238,7 @@
 
 - Date: 2026-12-29
 - Status: Complete
-- Done: Added a tested booking-step state model, strengthened PNR lookup accessibility and loading semantics, made ticket details keyboard-focusable, and verified the booking retrieval layout at responsive breakpoints. The complete search-to-ticket flow was manually checked through the existing local frontend flow.
+- Done: Added a tested booking-step state model, strengthened PNR lookup accessibility and loading semantics, made ticket details keyboard-focusable, and added responsive booking controls. The local frontend build and lint checks verify the complete flow compiles; live browser/mobile interaction remains the next manual check.
 - Verification: `141` backend tests passed; Ruff check/format passed; frontend build passed; frontend lint passed with one existing Fast Refresh warning. Added focused booking-step transition assertions in `bookingFlow.test.ts`.
 - Follow-up: Day 78 defines cancellation policy, refund simulation, and RAC/waitlist promotion rules.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
