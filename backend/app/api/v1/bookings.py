@@ -1,6 +1,7 @@
 """Booking quote endpoints."""
 
 import logging
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -12,6 +13,7 @@ from app.api.v1.schemas import (
     BookingQuoteRequest,
     BookingQuoteResponse,
     BookingResponse,
+    CancellationResponse,
     PaymentRequest,
     PaymentResponse,
     TicketResponse,
@@ -30,10 +32,12 @@ from app.models.identity import User
 from app.models.service import ServiceStatus, TrainService
 from app.models.station import Station
 from app.services.booking import transition_booking
+from app.services.cancellation_policy import refund_quote
 from app.services.fare import calculate_fares
 from app.services.inventory import (
     assign_available_seats,
     available_seat_counts,
+    release_sold_seats,
     settle_held_seats,
 )
 from app.services.payment import (
@@ -324,4 +328,61 @@ def settle_payment(
         booking_status=booking.status.value,
         payment_status=payment.status.value,
         released_seats=0 if succeeded else released,
+    )
+
+
+@router.post("/{booking_id}/cancel", response_model=CancellationResponse)
+def cancel_booking(
+    booking_id: str,
+    db: Session = Depends(get_db),  # noqa: B008
+    user: User = Depends(current_user),  # noqa: B008
+) -> CancellationResponse:
+    """Cancel an owned confirmed booking and release its sold seats atomically."""
+    booking = db.get(Booking, booking_id)
+    if booking is None or booking.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Booking not found")
+    if booking.status != BookingStatus.CONFIRMED:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Only confirmed bookings can be cancelled"
+        )
+    service = db.get(TrainService, booking.service_id)
+    if service is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Service not found")
+    departure = next(
+        (
+            stop.scheduled_departure
+            for stop in service.service_stops
+            if stop.scheduled_departure
+        ),
+        None,
+    )
+    if departure is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Service has no scheduled departure"
+        )
+    departure_at = datetime.combine(service.service_date, departure, tzinfo=UTC)
+    quote = refund_quote(
+        total_amount_minor=booking.total_amount_minor,
+        departure_at=departure_at,
+        now=datetime.now(UTC),
+    )
+    transition_booking(booking.status, BookingStatus.CANCELLED)
+    booking.status = BookingStatus.CANCELLED
+    released = release_sold_seats(db, booking_id=booking.id)
+    for ticket in db.scalars(
+        select(Ticket).where(Ticket.booking_id == booking.id)
+    ).all():
+        ticket.status = "CANCELLED"
+    db.commit()
+    logger.info(
+        "booking cancelled booking_id=%s released_seats=%s", booking.id, released
+    )
+    return CancellationResponse(
+        booking_id=booking.id,
+        booking_status=booking.status.value,
+        released_seats=released,
+        refund_eligible=quote.eligible,
+        refundable_amount_minor=quote.refundable_amount_minor,
+        cancellation_fee_minor=quote.fee_amount_minor,
+        refund_reason=quote.reason,
     )
