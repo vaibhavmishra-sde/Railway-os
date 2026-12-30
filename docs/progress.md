@@ -261,3 +261,12 @@
 - Follow-up: Day 80 implements RAC and waitlist assignment when confirmed capacity is full.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 80 - RAC and waitlist assignment
+
+- Date: 2026-12-30
+- Status: Complete
+- Done: Added deterministic overflow assignment rules: the first two full-capacity requests receive RAC positions, subsequent requests receive one-based waitlist positions, and invalid negative queue inputs are rejected. Documented the assignment boundary before Day 81 persistence and promotion work.
+- Verification: `150` backend tests passed, including three new overflow-assignment tests. The new overflow service and tests pass Ruff check and formatting.
+- Follow-up: Day 81 persists the promotion queue and promotes the next eligible entry after cancellation.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
