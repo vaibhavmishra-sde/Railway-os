@@ -252,3 +252,12 @@
 - Follow-up: Day 79 implements cancellation transactions and inventory release.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 79 - Cancellation transaction and inventory release
+
+- Date: 2026-12-30
+- Status: Complete
+- Done: Added an authenticated cancellation endpoint for confirmed passenger bookings. The transaction validates ownership and status, calculates the Day 78 refund quote, transitions the booking to `CANCELLED`, marks tickets cancelled, and row-locks/release sold seats back to `AVAILABLE`.
+- Verification: `147` backend tests passed, including cancellation API coverage for inventory release, repeat cancellation rejection, and authentication protection. Changed backend files pass Ruff check and formatting; the repository still has unrelated pre-existing Ruff issues outside this change.
+- Follow-up: Day 80 implements RAC and waitlist assignment when confirmed capacity is full.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
