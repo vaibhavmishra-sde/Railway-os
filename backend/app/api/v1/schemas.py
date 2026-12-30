@@ -410,3 +410,15 @@ class PaymentResponse(BaseModel):
     booking_status: str
     payment_status: str
     released_seats: int
+
+
+class CancellationResponse(BaseModel):
+    """Booking cancellation result with the simulated refund quote."""
+
+    booking_id: str
+    booking_status: str
+    released_seats: int
+    refund_eligible: bool
+    refundable_amount_minor: int
+    cancellation_fee_minor: int
+    refund_reason: str
