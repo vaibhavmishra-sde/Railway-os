@@ -135,3 +135,21 @@ def settle_held_seats(
             inventory.held_until = None
     session.flush()
     return len(held_rows)
+
+
+def release_sold_seats(session: Session, *, booking_id: str) -> int:
+    """Return a confirmed booking's sold seats to inventory in one transaction."""
+    sold_rows = session.scalars(
+        select(ServiceSeatInventory)
+        .where(
+            ServiceSeatInventory.booking_id == booking_id,
+            ServiceSeatInventory.status == InventoryStatus.SOLD,
+        )
+        .with_for_update()
+    ).all()
+    for inventory in sold_rows:
+        inventory.status = InventoryStatus.AVAILABLE
+        inventory.booking_id = None
+        inventory.held_until = None
+    session.flush()
+    return len(sold_rows)
