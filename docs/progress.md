@@ -243,3 +243,12 @@
 - Follow-up: Day 78 defines cancellation policy, refund simulation, and RAC/waitlist promotion rules.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 78 - Cancellation and waitlist policy
+
+- Date: 2026-12-30
+- Status: Complete
+- Done: Implemented deterministic cancellation/refund policy rules with a two-hour departure cutoff, 10% simulated cancellation fee, negative-amount validation, and RAC-before-waitlist FIFO promotion ordering. Documented the policy boundaries for the upcoming transactional implementation.
+- Verification: `145` backend tests passed; the new cancellation-policy tests passed; the new policy files pass Ruff check and formatting. The repository-wide Ruff check still reports three pre-existing issues in unrelated files.
+- Follow-up: Day 79 implements cancellation transactions and inventory release.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
