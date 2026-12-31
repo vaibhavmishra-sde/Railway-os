@@ -270,3 +270,12 @@
 - Follow-up: Day 81 persists the promotion queue and promotes the next eligible entry after cancellation.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 81 - Persistent promotion queue
+
+- Date: 2026-12-31
+- Status: Complete
+- Done: Added persistent `WaitlistEntry` records with RAC/waitlist type, queue status, service/booking ownership, class, passenger count, and unique positions. Added a migration, FIFO enqueue operation, and row-locked `promote_next` operation that changes exactly one queued entry to `PROMOTED`.
+- Verification: `152` backend tests passed, including persistence tests for queue positions and exactly-once promotion. Changed Day 81 files pass Ruff check and formatting.
+- Follow-up: Day 82 builds cancellation and refund-status UI.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
