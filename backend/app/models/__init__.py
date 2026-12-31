@@ -15,6 +15,9 @@ from app.models.booking import (  # noqa: F401
     PaymentAttemptStatus,
     Ticket,
     Traveller,
+    WaitlistEntry,
+    WaitlistStatus,
+    WaitlistType,
 )
 from app.models.identity import AuditEvent, Role, User, UserRole  # noqa: F401
 from app.models.inventory import InventoryStatus, ServiceSeatInventory  # noqa: F401
@@ -46,6 +49,9 @@ __all__ = [
     "Fare",
     "PaymentAttempt",
     "PaymentAttemptStatus",
+    "WaitlistEntry",
+    "WaitlistStatus",
+    "WaitlistType",
     "InventoryStatus",
     "ServiceSeatInventory",
 ]
