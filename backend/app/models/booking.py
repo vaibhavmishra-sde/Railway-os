@@ -42,6 +42,17 @@ class PaymentAttemptStatus(str, enum.Enum):
     FAILED = "FAILED"
 
 
+class WaitlistType(str, enum.Enum):
+    RAC = "RAC"
+    WAITLIST = "WAITLIST"
+
+
+class WaitlistStatus(str, enum.Enum):
+    QUEUED = "QUEUED"
+    PROMOTED = "PROMOTED"
+    CANCELLED = "CANCELLED"
+
+
 class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (
@@ -164,6 +175,41 @@ class PaymentAttempt(Base):
     )
     amount_minor: Mapped[int] = mapped_column(Integer, nullable=False)
     provider_reference: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_now
+    )
+
+
+class WaitlistEntry(Base):
+    """Persisted RAC/waitlist request awaiting promotion."""
+
+    __tablename__ = "waitlist_entries"
+    __table_args__ = (
+        UniqueConstraint(
+            "service_id", "queue_type", "position", name="uq_waitlist_position"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    service_id: Mapped[str] = mapped_column(
+        ForeignKey("train_services.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    booking_id: Mapped[str] = mapped_column(
+        ForeignKey("bookings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    seat_class: Mapped[str] = mapped_column(String(30), nullable=False)
+    passenger_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    queue_type: Mapped[WaitlistType] = mapped_column(
+        Enum(WaitlistType, name="waitlist_type_enum"), nullable=False
+    )
+    status: Mapped[WaitlistStatus] = mapped_column(
+        Enum(WaitlistStatus, name="waitlist_status_enum"),
+        nullable=False,
+        default=WaitlistStatus.QUEUED,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_now
     )
