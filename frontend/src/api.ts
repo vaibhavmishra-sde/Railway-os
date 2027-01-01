@@ -64,6 +64,7 @@ export type BookingRecord = {
   total_amount_minor: number;
   tickets: Array<{ ticket_id: string; traveller_name: string; seat_number: string; seat_class: string }>;
 };
+export type CancellationResponse = { booking_id: string; booking_status: string; released_seats: number; refund_eligible: boolean; refundable_amount_minor: number; cancellation_fee_minor: number; refund_reason: string };
 
 export const normalizeStationCode = (value: string) => value.trim().toUpperCase();
 
@@ -99,5 +100,6 @@ export const api = {
   me: () => request<{ id: string; email: string; is_active: boolean }>("/auth/me"),
   bookings: () => request<BookingRecord[]>("/bookings"),
   bookingByPnr: (pnr: string) => request<BookingRecord>(`/bookings/pnr/${encodeURIComponent(pnr.trim().toUpperCase())}`),
+  cancelBooking: (bookingId: string) => request<CancellationResponse>(`/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: "POST" }),
 };
 import { getAccessToken } from "./auth";
