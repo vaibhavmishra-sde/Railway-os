@@ -279,3 +279,12 @@
 - Follow-up: Day 82 builds cancellation and refund-status UI.
 - Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
 
+## Day 82 - Cancellation and refund-status UI
+
+- Date: 2027-01-01
+- Status: Complete
+- Done: Added cancellation API typing and an authenticated cancellation action to booking lookup cards. Passengers now confirm cancellation, see cancellation errors, and receive an in-context refund status showing approval, refundable amount, fee, or the policy reason when a refund is unavailable.
+- Verification: `152` backend tests passed; frontend production build passed; frontend lint passed with one existing Fast Refresh warning. The frontend package has no test script.
+- Follow-up: Day 83 shows RAC/waitlist status and promotion updates in booking views.
+- Blocker: `AGENTS.md` and `docs/startup-roadmap-51-112.md` are not present in this checkout; followed `docs/first-four-months-daily.md`.
+
